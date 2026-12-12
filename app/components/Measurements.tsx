@@ -535,13 +535,6 @@ export default function Measurements({
           >
             <Download className="w-4 h-4" /> Export Excel
           </button>
-          <button
-            onClick={() => openPreview(visible)}
-            disabled={visible.length === 0}
-            className="text-xs font-black uppercase tracking-wider border-2 border-black/15 text-black bg-white hover:border-[#F500A0] hover:text-[#F500A0] disabled:opacity-40 px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer transition-colors"
-          >
-            <Eye className="w-4 h-4" /> Preview
-          </button>
         </div>
       </div>
 
@@ -634,18 +627,18 @@ export default function Measurements({
             const open = openId === r.id;
             return (
               <div key={r.id} className="bg-white border border-black/10 rounded-2xl shadow-sm overflow-hidden">
-                <div className="flex items-center gap-3 p-4">
-                  <button onClick={() => setOpenId(open ? null : r.id)} className="flex-1 min-w-0 text-left cursor-pointer">
+                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                  <button onClick={() => setOpenId(open ? null : r.id)} className="w-full min-w-0 text-left cursor-pointer sm:flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-sm font-black text-[#000000] truncate">{r.customer_name || "Guest"}</span>
-                      <span className="text-[10px] font-bold text-[#F500A0] bg-[#F500A0]/5 border border-[#F500A0]/20 px-2 py-0.5 rounded-full">
+                      <span className="text-sm font-black text-[#000000] truncate max-w-full">{r.customer_name || "Guest"}</span>
+                      <span className="text-[10px] font-bold text-[#F500A0] bg-[#F500A0]/5 border border-[#F500A0]/20 px-2 py-0.5 rounded-full whitespace-nowrap">
                         {r.invoice_no}
                       </span>
                       {r.order_kind === "ADVANCE" && (
                         <span className="text-[9px] font-black uppercase tracking-wider text-black/60 bg-black/5 px-2 py-0.5 rounded-full">Advance</span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-[11px] font-semibold text-black/60">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-2 sm:justify-start sm:mt-1 text-[11px] font-semibold text-black/60">
                       {r.phone && (
                         <span className="flex items-center gap-1">
                           <Phone className="w-3 h-3" />
@@ -661,42 +654,44 @@ export default function Measurements({
                       </span>
                     </div>
                   </button>
-                  <select
-                    value={r.status}
-                    onChange={(e) => changeStatus(r, e.target.value as MeasurementStatus)}
-                    className={`text-[10px] font-black uppercase tracking-wider border rounded-full px-3 py-1.5 cursor-pointer focus:outline-none ${STATUS_STYLE[r.status].chip}`}
-                    aria-label="Status"
-                  >
-                    {MEASUREMENT_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {STATUS_STYLE[s].label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    onClick={() => openPreview([r])}
-                    className="p-2.5 rounded-lg bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors cursor-pointer"
-                    title="Preview"
-                    aria-label="Preview"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setPrintDialog({ list: [r], fromPreview: false })}
-                    className="p-2.5 rounded-lg bg-pink-50 text-[#F500A0] hover:bg-pink-100 transition-colors cursor-pointer"
-                    title="Print"
-                    aria-label="Print"
-                  >
-                    <Printer className="w-4 h-4" />
-                  </button>
-                  {canDelete && (
-                    <button onClick={() => handleDelete(r)} className="p-2 rounded-lg border border-black/10 hover:bg-black/5 cursor-pointer" aria-label="Delete">
-                      <Trash2 className="w-4 h-4" />
+                  <div className="flex items-center justify-between gap-2 border-t border-black/5 pt-3 sm:shrink-0 sm:border-0 sm:pt-0">
+                    <select
+                      value={r.status}
+                      onChange={(e) => changeStatus(r, e.target.value as MeasurementStatus)}
+                      className={`flex-1 min-w-0 sm:flex-none text-[10px] font-black uppercase tracking-wider border rounded-full px-3 py-1.5 cursor-pointer focus:outline-none ${STATUS_STYLE[r.status].chip}`}
+                      aria-label="Status"
+                    >
+                      {MEASUREMENT_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {STATUS_STYLE[s].label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => openPreview([r])}
+                      className="p-2.5 rounded-lg bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors cursor-pointer"
+                      title="Preview"
+                      aria-label="Preview"
+                    >
+                      <Eye className="w-4 h-4" />
                     </button>
-                  )}
-                  <button onClick={() => setOpenId(open ? null : r.id)} className="p-2 cursor-pointer" aria-label="Toggle details">
-                    <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
-                  </button>
+                    <button
+                      onClick={() => setPrintDialog({ list: [r], fromPreview: false })}
+                      className="p-2.5 rounded-lg bg-pink-50 text-[#F500A0] hover:bg-pink-100 transition-colors cursor-pointer"
+                      title="Print"
+                      aria-label="Print"
+                    >
+                      <Printer className="w-4 h-4" />
+                    </button>
+                    {canDelete && (
+                      <button onClick={() => handleDelete(r)} className="p-2 rounded-lg border border-black/10 hover:bg-black/5 cursor-pointer" aria-label="Delete">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button onClick={() => setOpenId(open ? null : r.id)} className="p-2 cursor-pointer" aria-label="Toggle details">
+                      <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+                    </button>
+                  </div>
                 </div>
 
                 {open && (
