@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Ruler, Search, Trash2, ChevronDown, Loader2, Download, Settings2, RefreshCw, Printer } from "lucide-react";
+import { Ruler, Search, Trash2, ChevronDown, Loader2, Phone, Calendar, Download, Settings2, RefreshCw, Printer } from "lucide-react";
 import OptionsManager from "./MeasurementOptionsManager";
 import NeckTypeIcon from "./NeckTypeIcon";
 import { fetchMeasurements, removeMeasurement, updateMeasurementStatus } from "@/app/pos/actions";
@@ -41,9 +41,6 @@ const fmtDate = (iso: string | null) =>
 const fieldCls =
   "w-full bg-white border border-black/10 focus:border-[#F500A0] rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none";
 const fieldLabel = "block text-[9px] font-black uppercase tracking-wider text-[#000000] mb-1";
-
-const cellLabel = "block text-[9px] font-bold uppercase tracking-wider text-black/50";
-const cellValue = "block text-[11px] font-semibold text-[#000000]";
 
 export default function Measurements({
   canDelete,
@@ -416,6 +413,52 @@ export default function Measurements({
     if (list) printNow(list, prefs);
   };
 
+  const renderDetails = (r: MeasurementOrder) => (
+    <div className="border-t border-black/10 p-4 space-y-4 bg-[#FFF0F8]/40">
+      {r.address && <div className="text-[11px] font-semibold text-black/60">Address: {r.address}</div>}
+      {r.items.map((it, idx) => {
+        const filled = MEASUREMENT_FIELDS.filter((f) => it.measurements?.[f.key]);
+        return (
+          <div key={idx} className="bg-white border border-black/10 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-sm font-black text-[#000000]">{it.item_name || `Item ${idx + 1}`}</div>
+              <div className="text-[11px] font-bold text-black/60 shrink-0">
+                {it.qty > 1 ? `${it.qty} × ` : ""}₹{Number(it.price || 0).toLocaleString("en-IN")}
+                {it.due_date && <span className="ml-3">Due {fmtDate(it.due_date)}</span>}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <Info label="Front Neck" value={it.front_neck_type} icon />
+              <Info label="Back Neck" value={it.back_neck_type} icon />
+              <Info label="Sleeve Type" value={it.sleeve_type} />
+              <Info label="Sleeve Length" value={it.sleeve_length} />
+            </div>
+            {filled.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {filled.map((f) => (
+                  <div key={f.key} className="bg-[#FFF0F8]/60 border border-black/10 rounded-lg px-3 py-2">
+                    <div className="text-[9px] font-bold uppercase tracking-wider text-black/50">{f.label}</div>
+                    <div className="text-sm font-black">{it.measurements[f.key]} cm</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {it.remarks?.length > 0 && (
+              <div>
+                <div className="text-[10px] font-black uppercase tracking-wider mb-1">Remarks</div>
+                <ul className="list-disc pl-5 space-y-0.5 text-xs font-semibold">
+                  {it.remarks.map((m, i) => (
+                    <li key={i}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="space-y-5">
       <PrintOptionsDialog open={Boolean(printDialog)} onClose={() => setPrintDialog(null)} onConfirm={confirmPrint} />
@@ -546,119 +589,146 @@ export default function Measurements({
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <>
+        {/* Phone: table with side scroll, like Order History */}
+        <div className="sm:hidden w-full max-w-full overflow-x-auto bg-white border-2 border-black/10 rounded-xl shadow-sm">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-black/10 select-none">
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Order ID</th>
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Date</th>
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Customer</th>
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Mobile Number</th>
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Items</th>
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Status</th>
+                  <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-[#000000] whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r) => {
+                const open = openId === r.id;
+                return (
+                  <React.Fragment key={r.id}>
+                    <tr className="border-b border-black/5">
+                      <td className="px-3 py-3 text-xs font-bold text-[#000000] whitespace-nowrap">{r.invoice_no}</td>
+                      <td className="px-3 py-3 text-xs font-bold text-[#000000] whitespace-nowrap">{fmtDate(r.created_at)}</td>
+                      <td className="px-3 py-3 text-xs font-bold text-[#000000] whitespace-nowrap">{r.customer_name || "Guest"}</td>
+                      <td className="px-3 py-3 text-xs font-bold text-[#000000] whitespace-nowrap font-mono">{r.phone || "-"}</td>
+                      <td className="px-3 py-3 text-xs font-bold text-[#000000] whitespace-nowrap">{r.items.length}</td>
+                      <td className="px-3 py-3">
+                        <select
+                          value={r.status}
+                          onChange={(e) => changeStatus(r, e.target.value as MeasurementStatus)}
+                          className={`text-[10px] font-black uppercase tracking-wider border rounded-full px-3 py-1.5 cursor-pointer focus:outline-none ${STATUS_STYLE[r.status].chip}`}
+                          aria-label="Status"
+                        >
+                          {MEASUREMENT_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {STATUS_STYLE[s].label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => setPrintDialog([r])} className="p-2 rounded-md bg-pink-50 text-[#F500A0] cursor-pointer" aria-label="Print">
+                            <Printer className="w-4 h-4" />
+                          </button>
+                          {canDelete && (
+                            <button onClick={() => handleDelete(r)} className="p-2 rounded-md border border-black/10 cursor-pointer" aria-label="Delete">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button onClick={() => setOpenId(open ? null : r.id)} className="p-2 cursor-pointer" aria-label="Toggle details">
+                            <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr>
+                        <td colSpan={7} className="p-0">
+                          {/* stays in view while the table is scrolled sideways */}
+                          <div className="sticky left-0 w-[calc(100vw-3.5rem)]">{renderDetails(r)}</div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Tablet and desktop: cards */}
+        <div className="hidden sm:block space-y-3">
           {visible.map((r) => {
             const open = openId === r.id;
             return (
               <div key={r.id} className="bg-white border border-black/10 rounded-2xl shadow-sm overflow-hidden">
-                <div className="grid grid-cols-2 items-center gap-x-3 gap-y-3 p-4 lg:grid-cols-[1.4fr_1.4fr_1fr_1fr_0.5fr_1.1fr_auto]">
-                  <button onClick={() => setOpenId(open ? null : r.id)} className="min-w-0 text-left cursor-pointer">
-                    <span className={cellLabel}>Customer</span>
-                    <span className="block text-sm font-black text-[#000000] break-words">{r.customer_name || "Guest"}</span>
-                    {r.order_kind === "ADVANCE" && (
-                      <span className="inline-block text-[9px] font-black uppercase tracking-wider text-black/60 bg-black/5 px-2 py-0.5 rounded-full">Advance</span>
-                    )}
+                <div className="flex items-center gap-3 p-4">
+                  <button onClick={() => setOpenId(open ? null : r.id)} className="flex-1 min-w-0 text-left cursor-pointer">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-sm font-black text-[#000000] truncate">{r.customer_name || "Guest"}</span>
+                      <span className="text-[10px] font-bold text-[#F500A0] bg-[#F500A0]/5 border border-[#F500A0]/20 px-2 py-0.5 rounded-full">
+                        {r.invoice_no}
+                      </span>
+                      {r.order_kind === "ADVANCE" && (
+                        <span className="text-[9px] font-black uppercase tracking-wider text-black/60 bg-black/5 px-2 py-0.5 rounded-full">Advance</span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-[11px] font-semibold text-black/60">
+                      {r.phone && (
+                        <span className="flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          {r.phone}
+                        </span>
+                      )}
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {fmtDate(r.created_at)}
+                      </span>
+                      <span>
+                        {r.items.length} item{r.items.length === 1 ? "" : "s"}
+                      </span>
+                    </div>
                   </button>
-                  <div className="min-w-0">
-                    <span className={cellLabel}>Order ID</span>
-                    <span className="block text-[11px] font-bold text-[#F500A0] break-all">{r.invoice_no}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className={cellLabel}>Phone</span>
-                    <span className={cellValue}>{r.phone || "-"}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className={cellLabel}>Date</span>
-                    <span className={cellValue}>{fmtDate(r.created_at)}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className={cellLabel}>Items</span>
-                    <span className={cellValue}>{r.items.length}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className={cellLabel}>Status</span>
-                    <select
-                      value={r.status}
-                      onChange={(e) => changeStatus(r, e.target.value as MeasurementStatus)}
-                      className={`w-full text-[10px] font-black uppercase tracking-wider border rounded-full px-3 py-1.5 cursor-pointer focus:outline-none ${STATUS_STYLE[r.status].chip}`}
-                      aria-label="Status"
-                    >
-                      {MEASUREMENT_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {STATUS_STYLE[s].label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="col-span-2 flex items-center justify-end gap-2 border-t border-black/5 pt-3 lg:col-span-1 lg:border-0 lg:pt-0">
-                    <button
-                      onClick={() => setPrintDialog([r])}
-                      className="p-2.5 rounded-lg bg-pink-50 text-[#F500A0] hover:bg-pink-100 transition-colors cursor-pointer"
-                      title="Print"
-                      aria-label="Print"
-                    >
-                      <Printer className="w-4 h-4" />
+                  <select
+                    value={r.status}
+                    onChange={(e) => changeStatus(r, e.target.value as MeasurementStatus)}
+                    className={`text-[10px] font-black uppercase tracking-wider border rounded-full px-3 py-1.5 cursor-pointer focus:outline-none ${STATUS_STYLE[r.status].chip}`}
+                    aria-label="Status"
+                  >
+                    {MEASUREMENT_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_STYLE[s].label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => setPrintDialog([r])}
+                    className="p-2.5 rounded-lg bg-pink-50 text-[#F500A0] hover:bg-pink-100 transition-colors cursor-pointer"
+                    title="Print"
+                    aria-label="Print"
+                  >
+                    <Printer className="w-4 h-4" />
+                  </button>
+                  {canDelete && (
+                    <button onClick={() => handleDelete(r)} className="p-2 rounded-lg border border-black/10 hover:bg-black/5 cursor-pointer" aria-label="Delete">
+                      <Trash2 className="w-4 h-4" />
                     </button>
-                    {canDelete && (
-                      <button onClick={() => handleDelete(r)} className="p-2.5 rounded-lg border border-black/10 hover:bg-black/5 cursor-pointer" aria-label="Delete">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    <button onClick={() => setOpenId(open ? null : r.id)} className="p-2.5 cursor-pointer" aria-label="Toggle details">
-                      <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
-                    </button>
-                  </div>
+                  )}
+                  <button onClick={() => setOpenId(open ? null : r.id)} className="p-2 cursor-pointer" aria-label="Toggle details">
+                    <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+                  </button>
                 </div>
 
-                {open && (
-                  <div className="border-t border-black/10 p-4 space-y-4 bg-[#FFF0F8]/40">
-                    {r.address && <div className="text-[11px] font-semibold text-black/60">Address: {r.address}</div>}
-                    {r.items.map((it, idx) => {
-                      const filled = MEASUREMENT_FIELDS.filter((f) => it.measurements?.[f.key]);
-                      return (
-                        <div key={idx} className="bg-white border border-black/10 rounded-xl p-4 space-y-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="text-sm font-black text-[#000000]">{it.item_name || `Item ${idx + 1}`}</div>
-                            <div className="text-[11px] font-bold text-black/60 shrink-0">
-                              {it.qty > 1 ? `${it.qty} × ` : ""}₹{Number(it.price || 0).toLocaleString("en-IN")}
-                              {it.due_date && <span className="ml-3">Due {fmtDate(it.due_date)}</span>}
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                            <Info label="Front Neck" value={it.front_neck_type} icon />
-                            <Info label="Back Neck" value={it.back_neck_type} icon />
-                            <Info label="Sleeve Type" value={it.sleeve_type} />
-                            <Info label="Sleeve Length" value={it.sleeve_length} />
-                          </div>
-                          {filled.length > 0 && (
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                              {filled.map((f) => (
-                                <div key={f.key} className="bg-[#FFF0F8]/60 border border-black/10 rounded-lg px-3 py-2">
-                                  <div className="text-[9px] font-bold uppercase tracking-wider text-black/50">{f.label}</div>
-                                  <div className="text-sm font-black">{it.measurements[f.key]} cm</div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {it.remarks?.length > 0 && (
-                            <div>
-                              <div className="text-[10px] font-black uppercase tracking-wider mb-1">Remarks</div>
-                              <ul className="list-disc pl-5 space-y-0.5 text-xs font-semibold">
-                                {it.remarks.map((m, i) => (
-                                  <li key={i}>{m}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                {open && renderDetails(r)}
               </div>
             );
           })}
         </div>
+        </>
       )}
     </div>
   );
