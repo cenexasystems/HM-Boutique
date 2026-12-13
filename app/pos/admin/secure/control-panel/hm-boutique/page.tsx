@@ -59,8 +59,6 @@ import {
   Sparkles,
   Power,
   Store,
-  UserCheck,
-  ClipboardList,
   MessageSquare,
   CreditCard,
   Ruler,
@@ -92,8 +90,6 @@ import {
 } from "@/app/pos/actions";
 import { toast } from "@/lib/toast";
 import { Product, Expense, Category, AdvanceOrderWithRelations, AdvanceOrderStatus } from "@/lib/types";
-import Attendance from "@/app/components/Attendance";
-import WorkAllocation from "@/app/components/WorkAllocation";
 import Coupons from "@/app/components/Coupons";
 import OutstandingCredits from "@/app/components/OutstandingCredits";
 import Measurements from "@/app/components/Measurements";
@@ -444,7 +440,7 @@ export default function POSBilling() {
 
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<
-    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "attendance" | "work_allocation" | "coupons" | "outstanding_credits" | "store_settings" | "measurements"
+    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "outstanding_credits" | "store_settings" | "measurements"
   >("billing");
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   // Measurements are drafted per billing line and only saved (with the bill) when the sale / advance order completes.
@@ -3908,38 +3904,6 @@ export default function POSBilling() {
                 Inventory
               </button>
             )}
-            <button
-              onClick={() => {
-                setActiveTab("attendance");
-                setCompletedBillData(null);
-                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
-                window.scrollTo({ top: 0, behavior: "instant" });
-              }}
-              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
-                activeTab === "attendance"
-                  ? "bg-white text-[#27272A] shadow-md"
-                  : "text-white/90 hover:bg-white/20 hover:text-white"
-              }`}
-            >
-              <UserCheck className="w-5 h-5 shrink-0" />
-              Attendance
-            </button>
-            <button
-              onClick={() => {
-                setActiveTab("work_allocation");
-                setCompletedBillData(null);
-                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
-                window.scrollTo({ top: 0, behavior: "instant" });
-              }}
-              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
-                activeTab === "work_allocation"
-                  ? "bg-white text-[#27272A] shadow-md"
-                  : "text-white/90 hover:bg-white/20 hover:text-white"
-              }`}
-            >
-              <ClipboardList className="w-5 h-5 shrink-0" />
-              Work Allocation
-            </button>
             {role === "admin" && (
               <button
                 onClick={() => {
@@ -9123,20 +9087,6 @@ export default function POSBilling() {
         />
 
         {/* Print Settings Modal */}
-                {/* ATTENDANCE TAB */}
-        {activeTab === "attendance" && (
-          <div className="max-w-7xl mx-auto w-full pb-8">
-            <Attendance role={role || "staff"} />
-          </div>
-        )}
-
-        {/* WORK ALLOCATION TAB */}
-        {activeTab === "work_allocation" && (
-          <div className="max-w-7xl mx-auto w-full pb-8">
-            <WorkAllocation role={role || "admin"} />
-          </div>
-        )}
-
         {/* COUPONS TAB */}
         {role === "admin" && activeTab === "coupons" && (
           <div className="max-w-7xl mx-auto w-full pb-8">
